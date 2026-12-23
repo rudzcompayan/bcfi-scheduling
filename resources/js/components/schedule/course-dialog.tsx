@@ -104,7 +104,9 @@ export default function CourseDialog({
                                     value={instructorId}
                                     disabled={isInstructor}
                                     onChange={(event) =>
-                                        setInstructorId(Number(event.target.value))
+                                        setInstructorId(
+                                            Number(event.target.value),
+                                        )
                                     }
                                 >
                                     {instructors.map((instructor) => (

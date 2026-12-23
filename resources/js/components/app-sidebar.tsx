@@ -1,10 +1,11 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {
     BookOpen,
     CalendarDays,
     DoorOpen,
     LayoutGrid,
     Ticket,
+    Users,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
@@ -23,7 +24,8 @@ import { index as bookingsIndex } from '@/routes/bookings';
 import { index as coursesIndex } from '@/routes/courses';
 import { index as roomsIndex } from '@/routes/rooms';
 import { index as scheduleIndex } from '@/routes/schedule';
-import type { NavItem } from '@/types';
+import { index as usersIndex } from '@/routes/users';
+import type { Auth, NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
     {
@@ -54,6 +56,19 @@ const mainNavItems: NavItem[] = [
 ];
 
 export function AppSidebar() {
+    const { auth } = usePage<{ auth: Auth }>().props;
+    const items =
+        auth.user.role === 'administrator'
+            ? [
+                  ...mainNavItems,
+                  {
+                      title: 'Users',
+                      href: usersIndex(),
+                      icon: Users,
+                  },
+              ]
+            : mainNavItems;
+
     return (
         <Sidebar collapsible="icon" variant="inset">
             <SidebarHeader>
@@ -69,7 +84,7 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={mainNavItems} />
+                <NavMain items={items} />
             </SidebarContent>
 
             <SidebarFooter>
