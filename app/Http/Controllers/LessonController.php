@@ -37,6 +37,10 @@ class LessonController extends Controller
             'room' => ['nullable', 'integer'],
         ]);
 
+        if ($user->isFaculty()) {
+            $filters['instructor'] = $user->id;
+        }
+
         $weekStart = isset($filters['week'])
             ? Date::parse($filters['week'])->startOfWeek()
             : now()->startOfWeek();
@@ -75,6 +79,7 @@ class LessonController extends Controller
             'rooms' => Room::query()->active()->orderBy('name')->get(['id', 'name']),
             'can' => [
                 'create' => Gate::allows('create', Lesson::class),
+                'filter_instructor' => ! $user->isFaculty(),
             ],
         ]);
     }

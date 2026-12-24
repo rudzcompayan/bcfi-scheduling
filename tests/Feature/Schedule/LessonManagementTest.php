@@ -68,6 +68,23 @@ it('allows a registrar to schedule a lesson', function () {
     ]);
 });
 
+it('defaults status to scheduled when creating a lesson', function () {
+    $faculty = User::factory()->faculty()->create();
+    $room = Room::factory()->create(['capacity' => 20]);
+    $payload = scheduleLessonPayload(['instructor_id' => $faculty->id, 'room_id' => $room->id]);
+    unset($payload['status']);
+
+    $this->actingAs(User::factory()->administrator()->create())
+        ->post(route('schedule.store'), $payload)
+        ->assertRedirect();
+
+    $this->assertDatabaseHas('lessons', [
+        'title' => 'Introduction to Algebra',
+        'instructor_id' => $faculty->id,
+        'status' => LessonStatus::Scheduled->value,
+    ]);
+});
+
 it('rejects overlapping lessons for the same faculty member', function () {
     $faculty = User::factory()->faculty()->create();
     $existing = Lesson::factory()->create([
@@ -231,4 +248,32 @@ it('filters the weekly calendar by faculty member', function () {
             ->component('schedule/index')
             ->has('lessons', 1)
             ->where('lessons.0.instructor.id', $facultyOne->id));
+});
+
+it('shows only assigned lessons to faculty on the calendar', function () {
+    $faculty = User::factory()->faculty()->create();
+    $otherFaculty = User::factory()->faculty()->create();
+    $weekStart = now()->startOfWeek();
+
+    Lesson::factory()->create([
+        'instructor_id' => $faculty->id,
+        'room_id' => Room::factory()->create()->id,
+        'starts_at' => $weekStart->copy()->addDay()->setTime(9, 0),
+        'ends_at' => $weekStart->copy()->addDay()->setTime(10, 0),
+    ]);
+    Lesson::factory()->create([
+        'instructor_id' => $otherFaculty->id,
+        'room_id' => Room::factory()->create()->id,
+        'starts_at' => $weekStart->copy()->addDay()->setTime(11, 0),
+        'ends_at' => $weekStart->copy()->addDay()->setTime(12, 0),
+    ]);
+
+    $this->actingAs($faculty)
+        ->get(route('schedule.index', ['week' => $weekStart->toDateString()]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('schedule/index')
+            ->has('lessons', 1)
+            ->where('lessons.0.instructor.id', $faculty->id)
+            ->where('can.filter_instructor', false));
 });

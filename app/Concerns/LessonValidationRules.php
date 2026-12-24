@@ -19,6 +19,14 @@ trait LessonValidationRules
         if ($this->user()?->isFaculty()) {
             $this->merge(['instructor_id' => $this->user()->id]);
         }
+
+        if (! $this->filled('status')) {
+            $lesson = $this->route('lesson');
+
+            $this->merge([
+                'status' => $lesson?->status?->value ?? LessonStatus::Scheduled->value,
+            ]);
+        }
     }
 
     /**

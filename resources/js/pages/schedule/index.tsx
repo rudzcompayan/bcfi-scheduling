@@ -40,6 +40,7 @@ type PageProps = {
     rooms: RoomOption[];
     can: {
         create: boolean;
+        filter_instructor: boolean;
     };
 };
 
@@ -123,25 +124,27 @@ export default function ScheduleIndex({
                 >
                     <input type="hidden" name="week" value={weekStart} />
 
-                    <div className="grid gap-1.5">
-                        <Label htmlFor="filter-instructor">Faculty</Label>
-                        <select
-                            id="filter-instructor"
-                            name="instructor"
-                            defaultValue={filters.instructor ?? ''}
-                            className="h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                        >
-                            <option value="">All faculty</option>
-                            {instructors.map((instructor) => (
-                                <option
-                                    key={instructor.id}
-                                    value={instructor.id}
-                                >
-                                    {instructor.name}
-                                </option>
-                            ))}
-                        </select>
-                    </div>
+                    {can.filter_instructor && (
+                        <div className="grid gap-1.5">
+                            <Label htmlFor="filter-instructor">Faculty</Label>
+                            <select
+                                id="filter-instructor"
+                                name="instructor"
+                                defaultValue={filters.instructor ?? ''}
+                                className="h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                            >
+                                <option value="">All faculty</option>
+                                {instructors.map((instructor) => (
+                                    <option
+                                        key={instructor.id}
+                                        value={instructor.id}
+                                    >
+                                        {instructor.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
 
                     <div className="grid gap-1.5">
                         <Label htmlFor="filter-room">Room</Label>
@@ -163,7 +166,8 @@ export default function ScheduleIndex({
                     <Button type="submit" variant="secondary" size="sm">
                         Filter
                     </Button>
-                    {(filters.instructor !== null || filters.room !== null) && (
+                    {((can.filter_instructor && filters.instructor !== null) ||
+                        filters.room !== null) && (
                         <Button variant="ghost" size="sm" asChild>
                             <Link
                                 href={scheduleIndex({
@@ -230,9 +234,12 @@ export default function ScheduleIndex({
                             </div>
 
                             {days.map((day) => {
-                                const dayLessons = lessons.filter((lesson) =>
-                                    lesson.starts_at.startsWith(day.date),
-                                );
+                                const dayLessons = lessons.filter((lesson) => {
+                                    const start = new Date(lesson.starts_at);
+                                    const localDate = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
+
+                                    return localDate === day.date;
+                                });
                                 const positionedLessons =
                                     layoutDayLessons(dayLessons);
 
