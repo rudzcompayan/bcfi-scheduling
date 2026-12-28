@@ -20,6 +20,7 @@ type LessonFormProps = {
     defaultStartsAt?: string;
     isInstructor: boolean;
     currentUserId: number;
+    canApproveDirectly: boolean;
 };
 
 const selectClassName =
@@ -33,6 +34,7 @@ export default function LessonForm({
     defaultStartsAt,
     isInstructor,
     currentUserId,
+    canApproveDirectly,
 }: LessonFormProps) {
     const [instructorId, setInstructorId] = useState<number>(
         lesson?.instructor.id ??
@@ -107,7 +109,7 @@ export default function LessonForm({
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="course_id">Course (optional)</Label>
+                            <Label htmlFor="course_id">Subject (optional)</Label>
                             <select
                                 id="course_id"
                                 name="course_id"
@@ -117,7 +119,7 @@ export default function LessonForm({
                                     setCourseId(event.target.value)
                                 }
                             >
-                                <option value="">No course</option>
+                                <option value="">No subject</option>
                                 {availableCourses.map((course) => (
                                     <option key={course.id} value={course.id}>
                                         {course.code} – {course.title}
@@ -224,7 +226,7 @@ export default function LessonForm({
 
                     {lesson && (
                         <div className="grid gap-2">
-                            <Label htmlFor="status">Status</Label>
+                            <Label htmlFor="status">Lesson status</Label>
                             <select
                                 id="status"
                                 name="status"
@@ -238,6 +240,28 @@ export default function LessonForm({
                             <InputError message={errors.status} />
                         </div>
                     )}
+
+                    <div className="grid gap-2">
+                        <Label htmlFor="approval_status">
+                            {canApproveDirectly ? 'Approval status' : 'Submission status'}
+                        </Label>
+                        <select
+                            id="approval_status"
+                            name="approval_status"
+                            className={selectClassName}
+                            defaultValue={lesson?.approval_status ?? (canApproveDirectly ? 'approved' : 'pending')}
+                        >
+                            <option value="draft">Draft</option>
+                            <option value="pending">{canApproveDirectly ? 'Pending validation' : 'Submit for validation'}</option>
+                            {canApproveDirectly && <option value="approved">Approved</option>}
+                        </select>
+                        <InputError message={errors.approval_status} />
+                        {!canApproveDirectly && (
+                            <p className="text-xs text-muted-foreground">
+                                Submitted schedules must be validated by the Registrar/Admin before faculty can view them.
+                            </p>
+                        )}
+                    </div>
 
                     <div className="grid gap-2">
                         <Label htmlFor="description">

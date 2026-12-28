@@ -69,13 +69,22 @@ class UserFactory extends Factory
     }
 
     /**
-     * Indicate that the user is a department head.
+     * Indicate that the user is a dean.
+     */
+    public function dean(?string $department = null): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => UserRole::Dean,
+            'department' => $department,
+        ]);
+    }
+
+    /**
+     * Indicate that the user is a department head (alias for dean).
      */
     public function departmentHead(): static
     {
-        return $this->state(fn (array $attributes) => [
-            'role' => UserRole::DepartmentHead,
-        ]);
+        return $this->dean();
     }
 
     /**

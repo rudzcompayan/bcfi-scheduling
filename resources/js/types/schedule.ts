@@ -3,6 +3,11 @@ export type LessonData = {
     title: string;
     description: string | null;
     status: 'scheduled' | 'cancelled' | 'completed';
+    approval_status: 'draft' | 'pending' | 'approved' | 'rejected';
+    approval_status_label: string;
+    rejection_comment: string | null;
+    submitted_by: number | null;
+    reviewed_at: string | null;
     starts_at: string;
     ends_at: string;
     starts_at_input: string;
@@ -23,6 +28,8 @@ export type LessonData = {
         book: boolean;
         update: boolean;
         delete: boolean;
+        validate: boolean;
+        submit: boolean;
     };
 };
 

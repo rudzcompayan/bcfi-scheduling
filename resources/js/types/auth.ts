@@ -2,7 +2,8 @@ export type User = {
     id: number;
     name: string;
     email: string;
-    role: 'administrator' | 'registrar' | 'faculty' | 'department_head';
+    role: 'administrator' | 'registrar' | 'dean' | 'faculty';
+    department?: string | null;
     avatar?: string;
     email_verified_at: string | null;
     two_factor_enabled?: boolean;

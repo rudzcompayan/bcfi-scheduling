@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -23,6 +24,8 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $name
  * @property string $email
  * @property UserRole $role
+ * @property string|null $department
+ * @property int|null $dean_id
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $two_factor_secret
@@ -32,7 +35,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password', 'role'])]
+#[Fillable(['name', 'email', 'password', 'role', 'department', 'dean_id'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
@@ -79,6 +82,22 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     }
 
     /**
+     * @return BelongsTo<User, $this>
+     */
+    public function dean(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'dean_id');
+    }
+
+    /**
+     * @return HasMany<User, $this>
+     */
+    public function facultyMembers(): HasMany
+    {
+        return $this->hasMany(User::class, 'dean_id');
+    }
+
+    /**
      * @param  Builder<$this>  $query
      * @return Builder<$this>
      */
@@ -94,6 +113,12 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $query->where('role', UserRole::Faculty);
     }
 
+    #[Scope]
+    protected function deans(Builder $query): Builder
+    {
+        return $query->where('role', UserRole::Dean);
+    }
+
     public function isAdministrator(): bool
     {
         return $this->role === UserRole::Administrator;
@@ -104,17 +129,22 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->role === UserRole::Registrar;
     }
 
+    public function isDean(): bool
+    {
+        return $this->role === UserRole::Dean;
+    }
+
     public function isFaculty(): bool
     {
         return $this->role === UserRole::Faculty;
     }
 
-    public function isDepartmentHead(): bool
+    public function managesSchedules(): bool
     {
-        return $this->role === UserRole::DepartmentHead;
+        return $this->isAdministrator() || $this->isRegistrar() || $this->isDean();
     }
 
-    public function managesSchedules(): bool
+    public function canValidateSchedules(): bool
     {
         return $this->isAdministrator() || $this->isRegistrar();
     }

@@ -20,6 +20,7 @@ type PageProps = {
     instructors: NamedOption[];
     rooms: RoomOption[];
     courses: CourseOption[];
+    canApproveDirectly: boolean;
 };
 
 export default function EditLesson({
@@ -27,6 +28,7 @@ export default function EditLesson({
     instructors,
     rooms,
     courses,
+    canApproveDirectly,
 }: PageProps) {
     const { auth } = usePage<{ auth: Auth }>().props;
 
@@ -49,6 +51,7 @@ export default function EditLesson({
                             courses={courses}
                             isInstructor={auth.user.role === 'faculty'}
                             currentUserId={auth.user.id}
+                            canApproveDirectly={canApproveDirectly}
                         />
                     </CardContent>
                 </Card>

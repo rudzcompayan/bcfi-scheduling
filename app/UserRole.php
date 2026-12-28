@@ -6,16 +6,24 @@ enum UserRole: string
 {
     case Administrator = 'administrator';
     case Registrar = 'registrar';
+    case Dean = 'dean';
     case Faculty = 'faculty';
-    case DepartmentHead = 'department_head';
 
     public function label(): string
     {
         return match ($this) {
             self::Administrator => 'Administrator',
             self::Registrar => 'Registrar',
+            self::Dean => 'Dean',
             self::Faculty => 'Faculty',
-            self::DepartmentHead => 'Department Head',
         };
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function values(): array
+    {
+        return array_column(self::cases(), 'value');
     }
 }

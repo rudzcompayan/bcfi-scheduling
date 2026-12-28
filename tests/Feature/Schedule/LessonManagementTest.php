@@ -5,6 +5,7 @@ use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\Room;
 use App\Models\User;
+use App\ScheduleApprovalStatus;
 use Inertia\Testing\AssertableInertia as Assert;
 
 function scheduleLessonPayload(array $overrides = []): array
@@ -27,16 +28,26 @@ it('redirects guests to the login page when viewing the schedule', function () {
     $this->get(route('schedule.index'))->assertRedirect(route('login'));
 });
 
-it('forbids faculty and department heads from creating lessons', function () {
+it('forbids faculty from creating lessons but allows deans', function () {
     $this->actingAs(User::factory()->faculty()->create())
         ->post(route('schedule.store'), scheduleLessonPayload())
         ->assertForbidden();
 
-    $this->actingAs(User::factory()->departmentHead()->create())
-        ->post(route('schedule.store'), scheduleLessonPayload())
-        ->assertForbidden();
-
     expect(Lesson::query()->count())->toBe(0);
+
+    $dean = User::factory()->dean('BSCS')->create();
+    $faculty = User::factory()->faculty()->create(['dean_id' => $dean->id, 'department' => $dean->department]);
+    $room = Room::factory()->create(['capacity' => 20]);
+
+    $this->actingAs($dean)
+        ->post(route('schedule.store'), scheduleLessonPayload([
+            'instructor_id' => $faculty->id,
+            'room_id' => $room->id,
+            'approval_status' => ScheduleApprovalStatus::Pending->value,
+        ]))
+        ->assertRedirect();
+
+    expect(Lesson::query()->count())->toBe(1);
 });
 
 it('allows an administrator to schedule a lesson', function () {

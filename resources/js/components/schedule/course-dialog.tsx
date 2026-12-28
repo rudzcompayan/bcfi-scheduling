@@ -41,16 +41,16 @@ export default function CourseDialog({
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
                 <Button size="sm" variant={course ? 'outline' : 'default'}>
-                    {course ? 'Edit' : 'New course'}
+                    {course ? 'Edit' : 'New subject'}
                 </Button>
             </DialogTrigger>
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>
-                        {course ? 'Edit course' : 'Create course'}
+                        {course ? 'Edit subject' : 'Create subject'}
                     </DialogTitle>
                     <DialogDescription>
-                        Assign a course code, title, and faculty member.
+                        Assign a subject code, title, and faculty member.
                     </DialogDescription>
                 </DialogHeader>
 

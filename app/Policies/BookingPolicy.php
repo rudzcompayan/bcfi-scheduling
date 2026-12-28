@@ -14,7 +14,7 @@ class BookingPolicy
 
     public function cancel(User $user, Booking $booking): bool
     {
-        if ($booking->user_id === $user->id || $user->managesSchedules()) {
+        if ($booking->user_id === $user->id || $user->isAdministrator() || $user->isRegistrar()) {
             return true;
         }
 

@@ -21,13 +21,13 @@ export default function CoursesIndex({ courses, instructors, can }: PageProps) {
 
     return (
         <>
-            <Head title="Courses" />
+            <Head title="Subjects" />
 
             <div className="flex h-full flex-1 flex-col gap-6 rounded-xl p-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <Heading
-                        title="Courses"
-                        description="Manage the courses offered and their assigned instructors."
+                        title="Subjects"
+                        description="Manage the subjects offered and their assigned faculty members."
                     />
                     {can.create && (
                         <CourseDialog
@@ -42,7 +42,7 @@ export default function CoursesIndex({ courses, instructors, can }: PageProps) {
                     <CardContent className="p-0">
                         {courses.length === 0 ? (
                             <p className="p-8 text-center text-sm text-muted-foreground">
-                                No courses yet.
+                                No subjects yet.
                             </p>
                         ) : (
                             <div className="overflow-x-auto">
@@ -130,7 +130,7 @@ export default function CoursesIndex({ courses, instructors, can }: PageProps) {
                                                                 ) => {
                                                                     if (
                                                                         !window.confirm(
-                                                                            `Delete ${course.code}? Scheduled lessons will remain without a course.`,
+                                                                            `Delete ${course.code}? Scheduled lessons will remain without a subject.`,
                                                                         )
                                                                     ) {
                                                                         event.preventDefault();
@@ -162,5 +162,5 @@ export default function CoursesIndex({ courses, instructors, can }: PageProps) {
 }
 
 CoursesIndex.layout = {
-    breadcrumbs: [{ title: 'Courses', href: coursesIndex() }],
+    breadcrumbs: [{ title: 'Subjects', href: coursesIndex() }],
 };

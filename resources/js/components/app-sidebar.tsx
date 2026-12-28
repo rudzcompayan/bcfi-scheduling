@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import {
     BookOpen,
+    Building2,
     CalendarDays,
     DoorOpen,
     LayoutGrid,
@@ -22,6 +23,7 @@ import {
 import { dashboard } from '@/routes';
 import { index as bookingsIndex } from '@/routes/bookings';
 import { index as coursesIndex } from '@/routes/courses';
+import { index as departmentsIndex } from '@/routes/departments';
 import { index as roomsIndex } from '@/routes/rooms';
 import { index as scheduleIndex } from '@/routes/schedule';
 import { index as usersIndex } from '@/routes/users';
@@ -44,7 +46,7 @@ const mainNavItems: NavItem[] = [
         icon: Ticket,
     },
     {
-        title: 'Courses',
+        title: 'Subjects',
         href: coursesIndex(),
         icon: BookOpen,
     },
@@ -62,12 +64,26 @@ export function AppSidebar() {
             ? [
                   ...mainNavItems,
                   {
+                      title: 'Departments',
+                      href: departmentsIndex(),
+                      icon: Building2,
+                  },
+                  {
                       title: 'Users',
                       href: usersIndex(),
                       icon: Users,
                   },
               ]
-            : mainNavItems;
+            : auth.user.role === 'dean'
+              ? [
+                    ...mainNavItems,
+                    {
+                        title: 'Faculty Members',
+                        href: usersIndex(),
+                        icon: Users,
+                    },
+                ]
+              : mainNavItems;
 
     return (
         <Sidebar collapsible="icon" variant="inset">

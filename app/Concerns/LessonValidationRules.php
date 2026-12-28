@@ -5,6 +5,7 @@ namespace App\Concerns;
 use App\LessonStatus;
 use App\Models\Course;
 use App\Models\Room;
+use App\ScheduleApprovalStatus;
 use App\UserRole;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Validation\Rule;
@@ -20,11 +21,21 @@ trait LessonValidationRules
             $this->merge(['instructor_id' => $this->user()->id]);
         }
 
-        if (! $this->filled('status')) {
-            $lesson = $this->route('lesson');
+        $lesson = $this->route('lesson');
 
+        if (! $this->filled('status')) {
             $this->merge([
                 'status' => $lesson?->status?->value ?? LessonStatus::Scheduled->value,
+            ]);
+        }
+
+        if (! $this->filled('approval_status')) {
+            $default = $this->user()?->isDean()
+                ? ScheduleApprovalStatus::Pending->value
+                : ScheduleApprovalStatus::Approved->value;
+
+            $this->merge([
+                'approval_status' => $lesson?->approval_status?->value ?? $default,
             ]);
         }
     }
@@ -34,6 +45,10 @@ trait LessonValidationRules
      */
     protected function lessonRules(): array
     {
+        $allowedApprovalStatuses = $this->user()?->isDean()
+            ? [ScheduleApprovalStatus::Draft->value, ScheduleApprovalStatus::Pending->value]
+            : [ScheduleApprovalStatus::Draft->value, ScheduleApprovalStatus::Pending->value, ScheduleApprovalStatus::Approved->value];
+
         return [
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
@@ -44,6 +59,7 @@ trait LessonValidationRules
             'ends_at' => ['required', 'date', 'after:starts_at'],
             'capacity' => ['required', 'integer', 'min:1', 'max:500'],
             'status' => ['required', Rule::enum(LessonStatus::class)],
+            'approval_status' => ['required', Rule::in($allowedApprovalStatuses)],
         ];
     }
 

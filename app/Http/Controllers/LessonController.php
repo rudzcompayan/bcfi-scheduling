@@ -14,6 +14,7 @@ use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\Room;
 use App\Models\User;
+use App\ScheduleApprovalStatus;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
@@ -52,9 +53,15 @@ class LessonController extends Controller
                 'instructor:id,name',
                 'room:id,name,building,capacity',
                 'bookings:id,lesson_id,user_id,status',
+                'submitter:id,name',
+                'reviewer:id,name',
             ])
             ->where('starts_at', '>=', $weekStart)
             ->where('starts_at', '<', $weekStart->addDays(7))
+            ->when($user->isFaculty(), fn ($query) => $query->approved())
+            ->when($user->isDean(), fn ($query) => $query->where(function ($q) use ($user) {
+                $q->where('submitted_by', $user->id)->orWhere('approval_status', ScheduleApprovalStatus::Approved);
+            }))
             ->when(isset($filters['instructor']), fn ($query) => $query->where('instructor_id', $filters['instructor']))
             ->when(isset($filters['room']), fn ($query) => $query->where('room_id', $filters['room']))
             ->orderBy('starts_at')
@@ -84,7 +91,7 @@ class LessonController extends Controller
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
         Gate::authorize('create', Lesson::class);
 
@@ -93,6 +100,7 @@ class LessonController extends Controller
             'rooms' => Room::query()->active()->orderBy('name')->get(['id', 'name', 'capacity']),
             'courses' => Course::query()->active()->orderBy('code')->get(['id', 'code', 'title', 'instructor_id']),
             'defaultStartsAt' => now()->addDay()->setTime(9, 0)->format('Y-m-d\TH:i'),
+            'canApproveDirectly' => $request->user()->canValidateSchedules(),
         ]);
     }
 
@@ -100,6 +108,14 @@ class LessonController extends Controller
     {
         $data = $request->validated();
         $data['status'] ??= LessonStatus::Scheduled->value;
+        /** @var User $user */
+        $user = $request->user();
+        $data['submitted_by'] = $user->id;
+
+        if (($data['approval_status'] ?? null) === ScheduleApprovalStatus::Approved->value && $user->canValidateSchedules()) {
+            $data['reviewed_by'] = $user->id;
+            $data['reviewed_at'] = now();
+        }
 
         try {
             $lesson = $scheduler->create($data);
@@ -107,7 +123,11 @@ class LessonController extends Controller
             throw ValidationException::withMessages($exception->conflicts);
         }
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Lesson scheduled.']);
+        $message = $lesson->approval_status === ScheduleApprovalStatus::Approved
+            ? 'Lesson scheduled and approved.'
+            : 'Lesson saved.';
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => $message]);
 
         return to_route('schedule.show', $lesson);
     }
@@ -171,6 +191,7 @@ class LessonController extends Controller
             'instructors' => User::query()->instructors()->orderBy('name')->get(['id', 'name']),
             'rooms' => Room::query()->active()->orderBy('name')->get(['id', 'name', 'capacity']),
             'courses' => Course::query()->active()->orderBy('code')->get(['id', 'code', 'title', 'instructor_id']),
+            'canApproveDirectly' => $user->canValidateSchedules(),
         ]);
     }
 
@@ -178,6 +199,20 @@ class LessonController extends Controller
     {
         $data = $request->validated();
         $data['status'] ??= $lesson->status->value;
+        /** @var User $user */
+        $user = $request->user();
+
+        if (($data['approval_status'] ?? null) === ScheduleApprovalStatus::Approved->value && $user->canValidateSchedules()) {
+            $data['reviewed_by'] = $user->id;
+            $data['reviewed_at'] = now();
+            $data['rejection_comment'] = null;
+        }
+
+        if (($data['approval_status'] ?? null) === ScheduleApprovalStatus::Pending->value && $user->isDean()) {
+            $data['reviewed_by'] = null;
+            $data['reviewed_at'] = null;
+            $data['rejection_comment'] = null;
+        }
 
         try {
             $scheduler->update($lesson, $data);
@@ -188,6 +223,59 @@ class LessonController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Lesson updated.']);
 
         return to_route('schedule.show', $lesson);
+    }
+
+    public function approve(Request $request, Lesson $lesson): RedirectResponse
+    {
+        Gate::authorize('validate', $lesson);
+
+        $lesson->forceFill([
+            'approval_status' => ScheduleApprovalStatus::Approved,
+            'reviewed_by' => $request->user()->id,
+            'reviewed_at' => now(),
+            'rejection_comment' => null,
+        ])->save();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Schedule approved.']);
+
+        return back();
+    }
+
+    public function reject(Request $request, Lesson $lesson): RedirectResponse
+    {
+        Gate::authorize('validate', $lesson);
+
+        $data = $request->validate([
+            'rejection_comment' => ['required', 'string', 'max:2000'],
+        ]);
+
+        $lesson->forceFill([
+            'approval_status' => ScheduleApprovalStatus::Rejected,
+            'reviewed_by' => $request->user()->id,
+            'reviewed_at' => now(),
+            'rejection_comment' => $data['rejection_comment'],
+        ])->save();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Schedule declined with comment.']);
+
+        return back();
+    }
+
+    public function submit(Request $request, Lesson $lesson): RedirectResponse
+    {
+        Gate::authorize('submit', $lesson);
+
+        $lesson->forceFill([
+            'approval_status' => ScheduleApprovalStatus::Pending,
+            'submitted_by' => $lesson->submitted_by ?? $request->user()->id,
+            'reviewed_by' => null,
+            'reviewed_at' => null,
+            'rejection_comment' => null,
+        ])->save();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Schedule submitted for validation.']);
+
+        return back();
     }
 
     public function destroy(Lesson $lesson): RedirectResponse

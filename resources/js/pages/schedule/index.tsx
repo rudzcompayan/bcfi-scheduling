@@ -289,15 +289,17 @@ export default function ScheduleIndex({
                                                         >
                                                             <span className="flex items-center justify-between gap-1">
                                                                 <span className="truncate font-medium">
-                                                                    {
-                                                                        lesson.title
-                                                                    }
+                                                                    {lesson.title}
                                                                 </span>
-                                                                {lesson.is_booked && (
+                                                                {lesson.is_booked ? (
                                                                     <Badge className="h-4 px-1 text-[10px]">
                                                                         Booked
                                                                     </Badge>
-                                                                )}
+                                                                ) : lesson.approval_status !== 'approved' ? (
+                                                                    <Badge variant="secondary" className="h-4 px-1 text-[10px] capitalize">
+                                                                        {lesson.approval_status}
+                                                                    </Badge>
+                                                                ) : null}
                                                             </span>
                                                             <span className="truncate opacity-80">
                                                                 {formatTimeRange(

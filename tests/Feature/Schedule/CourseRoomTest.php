@@ -26,9 +26,9 @@ it('allows administrators and registrars to create rooms and forbids other roles
         ->post(route('rooms.store'), ['name' => 'Room 303', 'capacity' => 10])
         ->assertForbidden();
 
-    $this->actingAs(User::factory()->departmentHead()->create())
-        ->post(route('rooms.store'), ['name' => 'Room 304', 'capacity' => 10])
-        ->assertForbidden();
+    $this->actingAs(User::factory()->dean('BSCS')->create())
+        ->post(route('rooms.store'), ['name' => 'Room 304', 'building' => 'Main Hall', 'capacity' => 10, 'is_active' => true])
+        ->assertRedirect(route('rooms.index'));
 });
 
 it('validates unique room names and positive capacity', function () {
@@ -72,14 +72,16 @@ it('allows administrators and registrars to create courses and forbids faculty',
         ->assertForbidden();
 });
 
-it('forbids department heads from creating courses', function () {
-    $this->actingAs(User::factory()->departmentHead()->create())
+it('allows deans to create courses', function () {
+    $dean = User::factory()->dean('BSCS')->create();
+
+    $this->actingAs($dean)
         ->post(route('courses.store'), [
             'code' => 'PHYS-101',
             'title' => 'Physics I',
             'instructor_id' => User::factory()->faculty()->create()->id,
         ])
-        ->assertForbidden();
+        ->assertRedirect(route('courses.index'));
 });
 
 it('rejects a course assigned to a non-faculty user', function () {
@@ -94,7 +96,7 @@ it('rejects a course assigned to a non-faculty user', function () {
         ->assertSessionHasErrors('instructor_id');
 });
 
-it('forbids faculty and department heads from editing courses', function () {
+it('forbids faculty from editing courses but allows deans', function () {
     $course = Course::factory()->create([
         'instructor_id' => User::factory()->faculty()->create()->id,
     ]);
@@ -107,15 +109,15 @@ it('forbids faculty and department heads from editing courses', function () {
         ])
         ->assertForbidden();
 
-    $this->actingAs(User::factory()->departmentHead()->create())
+    $this->actingAs(User::factory()->dean('BSCS')->create())
         ->patch(route('courses.update', $course), [
             'code' => $course->code,
             'title' => 'Changed title 2',
             'instructor_id' => $course->instructor_id,
         ])
-        ->assertForbidden();
+        ->assertRedirect(route('courses.index'));
 
-    expect($course->fresh()->title)->not->toBe('Changed title');
+    expect($course->fresh()->title)->toBe('Changed title 2');
 });
 
 it('allows administrators to delete rooms and courses', function () {

@@ -15,6 +15,7 @@ type PageProps = {
     rooms: RoomOption[];
     courses: CourseOption[];
     defaultStartsAt: string;
+    canApproveDirectly: boolean;
 };
 
 export default function CreateLesson({
@@ -22,6 +23,7 @@ export default function CreateLesson({
     rooms,
     courses,
     defaultStartsAt,
+    canApproveDirectly,
 }: PageProps) {
     const { auth } = usePage<{ auth: Auth }>().props;
 
@@ -44,6 +46,7 @@ export default function CreateLesson({
                             defaultStartsAt={defaultStartsAt}
                             isInstructor={auth.user.role === 'faculty'}
                             currentUserId={auth.user.id}
+                            canApproveDirectly={canApproveDirectly}
                         />
                     </CardContent>
                 </Card>

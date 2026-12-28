@@ -8,9 +8,11 @@ use App\BookingStatus;
 use App\LessonStatus;
 use App\Models\Booking;
 use App\Models\Course;
+use App\Models\Department;
 use App\Models\Lesson;
 use App\Models\Room;
 use App\Models\User;
+use App\ScheduleApprovalStatus;
 use App\UserRole;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -25,6 +27,16 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        foreach ([
+            ['code' => 'BSBA', 'name' => 'Bachelor of Science in Business Administration'],
+            ['code' => 'BSCS', 'name' => 'Bachelor of Science in Computer Science'],
+            ['code' => 'BSN', 'name' => 'Bachelor of Science in Nursing'],
+            ['code' => 'BSC', 'name' => 'Bachelor of Science in Criminology'],
+            ['code' => 'BSED', 'name' => 'Bachelor of Secondary Education'],
+        ] as $department) {
+            Department::query()->updateOrCreate(['code' => $department['code']], $department);
+        }
+
         $password = Hash::make('password');
 
         $administrator = User::factory()->create([
@@ -41,10 +53,43 @@ class DatabaseSeeder extends Seeder
             'password' => $password,
         ]);
 
-        $departmentHead = User::factory()->create([
+        $deanBscs = User::factory()->create([
             'name' => 'Pat Cruz',
-            'email' => 'head@example.com',
-            'role' => UserRole::DepartmentHead,
+            'email' => 'dean.bscs@example.com',
+            'role' => UserRole::Dean,
+            'department' => 'BSCS',
+            'password' => $password,
+        ]);
+
+        $deanBsba = User::factory()->create([
+            'name' => 'Maria Reyes',
+            'email' => 'dean.bsba@example.com',
+            'role' => UserRole::Dean,
+            'department' => 'BSBA',
+            'password' => $password,
+        ]);
+
+        $deanBsn = User::factory()->create([
+            'name' => 'Liza Dela Cruz',
+            'email' => 'dean.bsn@example.com',
+            'role' => UserRole::Dean,
+            'department' => 'BSN',
+            'password' => $password,
+        ]);
+
+        $deanBsc = User::factory()->create([
+            'name' => 'Ramon Garcia',
+            'email' => 'dean.bsc@example.com',
+            'role' => UserRole::Dean,
+            'department' => 'BSC',
+            'password' => $password,
+        ]);
+
+        $deanBsed = User::factory()->create([
+            'name' => 'Elena Flores',
+            'email' => 'dean.bsed@example.com',
+            'role' => UserRole::Dean,
+            'department' => 'BSED',
             'password' => $password,
         ]);
 
@@ -52,6 +97,8 @@ class DatabaseSeeder extends Seeder
             'name' => 'Dana Reynolds',
             'email' => 'faculty1@example.com',
             'role' => UserRole::Faculty,
+            'department' => 'BSCS',
+            'dean_id' => $deanBscs->id,
             'password' => $password,
         ]);
 
@@ -59,10 +106,12 @@ class DatabaseSeeder extends Seeder
             'name' => 'Jordan Lee',
             'email' => 'faculty2@example.com',
             'role' => UserRole::Faculty,
+            'department' => 'BSCS',
+            'dean_id' => $deanBscs->id,
             'password' => $password,
         ]);
 
-        $students = collect([$administrator, $registrar, $departmentHead]);
+        $students = collect([$administrator, $registrar, $deanBscs]);
 
         $rooms = [
             Room::create(['name' => 'Room 101', 'building' => 'Main Hall', 'capacity' => 24]),
@@ -129,6 +178,10 @@ class DatabaseSeeder extends Seeder
                     'ends_at' => $day->copy()->setTimeFromTimeString($endTime),
                     'capacity' => min(12, $rooms[$roomIndex]->capacity),
                     'status' => LessonStatus::Scheduled,
+                    'approval_status' => ScheduleApprovalStatus::Approved->value,
+                    'submitted_by' => $deanBscs->id,
+                    'reviewed_by' => $administrator->id,
+                    'reviewed_at' => now(),
                 ]);
             }
         }
@@ -158,11 +211,15 @@ class DatabaseSeeder extends Seeder
             'ends_at' => now()->subDays(3)->setTime(11, 30),
             'capacity' => 12,
             'status' => LessonStatus::Completed,
+            'approval_status' => ScheduleApprovalStatus::Approved->value,
+            'submitted_by' => $deanBscs->id,
+            'reviewed_by' => $administrator->id,
+            'reviewed_at' => now(),
         ]);
 
         Booking::create([
             'lesson_id' => $pastLesson->id,
-            'user_id' => $departmentHead->id,
+            'user_id' => $deanBscs->id,
             'status' => BookingStatus::Confirmed,
         ]);
     }

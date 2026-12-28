@@ -50,7 +50,7 @@ class CourseController extends Controller
     {
         Course::create($request->validated());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Course created.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Subject created.']);
 
         return to_route('courses.index');
     }
@@ -59,7 +59,7 @@ class CourseController extends Controller
     {
         $course->update($request->validated());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Course updated.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Subject updated.']);
 
         return to_route('courses.index');
     }
@@ -70,7 +70,7 @@ class CourseController extends Controller
 
         $course->delete();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Course deleted.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Subject deleted.']);
 
         return to_route('courses.index');
     }

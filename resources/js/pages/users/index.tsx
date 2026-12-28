@@ -13,6 +13,7 @@ type UserRow = {
     email: string;
     role: string;
     role_label: string;
+    department: string | null;
     created_at: string | null;
     can: {
         update: boolean;
@@ -20,18 +21,18 @@ type UserRow = {
     };
 };
 
-type RoleOption = {
-    value: string;
-    label: string;
-};
+type Option = { value: string; label: string };
 
 type PageProps = {
     users: UserRow[];
-    roles: RoleOption[];
+    roles: Option[];
+    departments: Option[];
     can: { create: boolean };
 };
 
-export default function UsersIndex({ users, roles, can }: PageProps) {
+export default function UsersIndex({ users, roles, departments, can }: PageProps) {
+    const isDeanView = roles.length === 1 && roles[0]?.value === 'faculty';
+
     return (
         <>
             <Head title="Users" />
@@ -39,10 +40,14 @@ export default function UsersIndex({ users, roles, can }: PageProps) {
             <div className="flex h-full flex-1 flex-col gap-6 rounded-xl p-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <Heading
-                        title="Users"
-                        description="Manage system accounts and roles."
+                        title={isDeanView ? 'Faculty Members' : 'Users'}
+                        description={
+                            isDeanView
+                                ? 'Create and manage faculty accounts for your department.'
+                                : 'Manage system accounts and roles.'
+                        }
                     />
-                    {can.create && <UserDialog roles={roles} />}
+                    {can.create && <UserDialog roles={roles} departments={departments} />}
                 </div>
 
                 <Card>
@@ -56,70 +61,39 @@ export default function UsersIndex({ users, roles, can }: PageProps) {
                                 <table className="w-full text-sm">
                                     <thead className="border-b bg-muted/40 text-left text-xs text-muted-foreground uppercase">
                                         <tr>
-                                            <th className="px-4 py-3 font-medium">
-                                                Name
-                                            </th>
-                                            <th className="px-4 py-3 font-medium">
-                                                Email
-                                            </th>
-                                            <th className="px-4 py-3 font-medium">
-                                                Role
-                                            </th>
-                                            <th className="px-4 py-3 font-medium">
-                                                Created
-                                            </th>
-                                            <th className="px-4 py-3 text-right font-medium">
-                                                Actions
-                                            </th>
+                                            <th className="px-4 py-3 font-medium">Name</th>
+                                            <th className="px-4 py-3 font-medium">Email</th>
+                                            <th className="px-4 py-3 font-medium">Role</th>
+                                            <th className="px-4 py-3 font-medium">Department</th>
+                                            <th className="px-4 py-3 font-medium">Created</th>
+                                            <th className="px-4 py-3 text-right font-medium">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y">
                                         {users.map((user) => (
                                             <tr key={user.id}>
-                                                <td className="px-4 py-3 font-medium">
-                                                    {user.name}
-                                                </td>
-                                                <td className="px-4 py-3 text-muted-foreground">
-                                                    {user.email}
-                                                </td>
+                                                <td className="px-4 py-3 font-medium">{user.name}</td>
+                                                <td className="px-4 py-3 text-muted-foreground">{user.email}</td>
                                                 <td className="px-4 py-3">
-                                                    <Badge variant="secondary">
-                                                        {user.role_label}
-                                                    </Badge>
+                                                    <Badge variant="secondary">{user.role_label}</Badge>
                                                 </td>
-                                                <td className="px-4 py-3 text-muted-foreground">
-                                                    {user.created_at ?? '—'}
-                                                </td>
+                                                <td className="px-4 py-3 text-muted-foreground">{user.department ?? '—'}</td>
+                                                <td className="px-4 py-3 text-muted-foreground">{user.created_at ?? '—'}</td>
                                                 <td className="px-4 py-3">
                                                     <div className="flex items-center justify-end gap-2">
                                                         {user.can.update && (
-                                                            <UserDialog
-                                                                user={user}
-                                                                roles={roles}
-                                                            />
+                                                            <UserDialog user={user} roles={roles} departments={departments} />
                                                         )}
                                                         {user.can.delete && (
                                                             <Form
-                                                                {...UserController.destroy.form(
-                                                                    user.id,
-                                                                )}
-                                                                onSubmit={(
-                                                                    event,
-                                                                ) => {
-                                                                    if (
-                                                                        !window.confirm(
-                                                                            `Delete ${user.name}? This cannot be undone.`,
-                                                                        )
-                                                                    ) {
+                                                                {...UserController.destroy.form(user.id)}
+                                                                onSubmit={(event) => {
+                                                                    if (!window.confirm(`Delete ${user.name}? This cannot be undone.`)) {
                                                                         event.preventDefault();
                                                                     }
                                                                 }}
                                                             >
-                                                                <Button
-                                                                    type="submit"
-                                                                    size="sm"
-                                                                    variant="ghost"
-                                                                >
+                                                                <Button type="submit" size="sm" variant="ghost">
                                                                     Delete
                                                                 </Button>
                                                             </Form>

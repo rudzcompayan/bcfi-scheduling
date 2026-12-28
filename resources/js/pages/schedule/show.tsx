@@ -66,6 +66,17 @@ export default function ShowLesson({
                             >
                                 {lesson.status}
                             </Badge>
+                            <Badge
+                                variant={
+                                    lesson.approval_status === 'approved'
+                                        ? 'default'
+                                        : lesson.approval_status === 'rejected'
+                                          ? 'destructive'
+                                          : 'secondary'
+                                }
+                            >
+                                {lesson.approval_status_label}
+                            </Badge>
                             {lesson.course && (
                                 <Badge variant="outline">
                                     {lesson.course.code} · {lesson.course.title}
@@ -282,6 +293,65 @@ export default function ShowLesson({
                         </CardContent>
                     </Card>
                 </div>
+
+                {(lesson.rejection_comment || lesson.can.validate || lesson.can.submit) && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="text-base">Schedule validation</CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            {lesson.rejection_comment && (
+                                <div className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
+                                    <p className="mb-1 font-medium text-destructive">Decline comment</p>
+                                    <p className="whitespace-pre-wrap">{lesson.rejection_comment}</p>
+                                </div>
+                            )}
+
+                            {lesson.can.validate && (
+                                <div className="flex flex-col gap-4">
+                                    <Form action={`/schedule/${lesson.id}/approve`} method="post">
+                                        {({ processing }) => (
+                                            <Button type="submit" disabled={processing}>
+                                                {processing ? 'Approving...' : 'Approve schedule'}
+                                            </Button>
+                                        )}
+                                    </Form>
+
+                                    <Form action={`/schedule/${lesson.id}/reject`} method="post" className="space-y-2">
+                                        {({ processing, errors }) => (
+                                            <>
+                                                <label className="grid gap-1.5 text-sm">
+                                                    <span className="font-medium">Decline with comment</span>
+                                                    <textarea
+                                                        name="rejection_comment"
+                                                        required
+                                                        rows={3}
+                                                        placeholder="Explain what needs to be corrected..."
+                                                        className="flex min-h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                                    />
+                                                </label>
+                                                <InputError message={errors.rejection_comment} />
+                                                <Button type="submit" variant="destructive" disabled={processing}>
+                                                    {processing ? 'Declining...' : 'Decline schedule'}
+                                                </Button>
+                                            </>
+                                        )}
+                                    </Form>
+                                </div>
+                            )}
+
+                            {lesson.can.submit && (
+                                <Form action={`/schedule/${lesson.id}/submit`} method="post">
+                                    {({ processing }) => (
+                                        <Button type="submit" disabled={processing}>
+                                            {processing ? 'Submitting...' : 'Resubmit for validation'}
+                                        </Button>
+                                    )}
+                                </Form>
+                            )}
+                        </CardContent>
+                    </Card>
+                )}
 
                 {attendees !== null && (
                     <Card>
