@@ -24,6 +24,7 @@ class BookingController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+        abort_if($user->isFaculty(), 403);
 
         $status = $request->string('status')->toString();
 
@@ -58,6 +59,7 @@ class BookingController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+        abort_if($user->isFaculty(), 403);
 
         Gate::forUser($user)->authorize('book', $lesson);
 

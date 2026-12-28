@@ -29,40 +29,47 @@ import { index as scheduleIndex } from '@/routes/schedule';
 import { index as usersIndex } from '@/routes/users';
 import type { Auth, NavItem } from '@/types';
 
-const mainNavItems: NavItem[] = [
-    {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
-    },
-    {
-        title: 'Schedule',
-        href: scheduleIndex(),
-        icon: CalendarDays,
-    },
-    {
-        title: 'My Bookings',
-        href: bookingsIndex(),
-        icon: Ticket,
-    },
-    {
-        title: 'Subjects',
-        href: coursesIndex(),
-        icon: BookOpen,
-    },
-    {
-        title: 'Rooms',
-        href: roomsIndex(),
-        icon: DoorOpen,
-    },
-];
+function mainNavItems(role: Auth['user']['role']): NavItem[] {
+    return [
+        {
+            title: 'Dashboard',
+            href: dashboard(),
+            icon: LayoutGrid,
+        },
+        {
+            title: 'Schedule',
+            href: scheduleIndex(),
+            icon: CalendarDays,
+        },
+        ...(role !== 'faculty'
+            ? [
+                  {
+                      title: 'My Bookings',
+                      href: bookingsIndex(),
+                      icon: Ticket,
+                  },
+              ]
+            : []),
+        {
+            title: 'Subjects',
+            href: coursesIndex(),
+            icon: BookOpen,
+        },
+        {
+            title: 'Rooms',
+            href: roomsIndex(),
+            icon: DoorOpen,
+        },
+    ];
+}
 
 export function AppSidebar() {
     const { auth } = usePage<{ auth: Auth }>().props;
+    const baseItems = mainNavItems(auth.user.role);
     const items =
         auth.user.role === 'administrator'
             ? [
-                  ...mainNavItems,
+                  ...baseItems,
                   {
                       title: 'Departments',
                       href: departmentsIndex(),
@@ -76,14 +83,14 @@ export function AppSidebar() {
               ]
             : auth.user.role === 'dean'
               ? [
-                    ...mainNavItems,
+                    ...baseItems,
                     {
                         title: 'Faculty Members',
                         href: usersIndex(),
                         icon: Users,
                     },
                 ]
-              : mainNavItems;
+              : baseItems;
 
     return (
         <Sidebar collapsible="icon" variant="inset">

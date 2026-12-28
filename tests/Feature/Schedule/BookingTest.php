@@ -23,7 +23,7 @@ function createBookableLesson(array $overrides = []): Lesson
 
 it('allows a user to book an available lesson', function () {
     $lesson = createBookableLesson();
-    $student = User::factory()->create();
+    $student = User::factory()->registrar()->create();
 
     $this->actingAs($student)
         ->post(route('schedule.bookings.store', $lesson))
@@ -49,7 +49,7 @@ it('prevents booking a lesson that overlaps another booked lesson', function () 
         'starts_at' => $startsAt->copy()->addMinutes(30),
         'ends_at' => $startsAt->copy()->addMinutes(90),
     ]);
-    $student = User::factory()->create();
+    $student = User::factory()->registrar()->create();
 
     $this->actingAs($student)->post(route('schedule.bookings.store', $first))->assertRedirect();
     $this->actingAs($student)
@@ -66,11 +66,11 @@ it('prevents booking when the lesson is full', function () {
     $lesson = createBookableLesson(['capacity' => 1]);
     Booking::factory()->create([
         'lesson_id' => $lesson->id,
-        'user_id' => User::factory()->create()->id,
+        'user_id' => User::factory()->registrar()->create()->id,
         'status' => BookingStatus::Confirmed,
     ]);
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(User::factory()->registrar()->create())
         ->post(route('schedule.bookings.store', $lesson))
         ->assertSessionHasErrors('booking');
 
@@ -80,7 +80,7 @@ it('prevents booking when the lesson is full', function () {
 it('prevents booking a cancelled lesson', function () {
     $lesson = createBookableLesson(['status' => LessonStatus::Cancelled]);
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(User::factory()->registrar()->create())
         ->post(route('schedule.bookings.store', $lesson))
         ->assertForbidden();
 });
@@ -91,7 +91,7 @@ it('prevents booking a lesson that has already started', function () {
         'ends_at' => now()->addHour(),
     ]);
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(User::factory()->registrar()->create())
         ->post(route('schedule.bookings.store', $lesson))
         ->assertSessionHasErrors('booking');
 });
@@ -107,7 +107,7 @@ it('prevents a faculty member from booking their own lesson', function () {
 
 it('lets a user cancel their own booking and book again', function () {
     $lesson = createBookableLesson();
-    $user = User::factory()->create();
+    $user = User::factory()->registrar()->create();
     Booking::factory()->create([
         'lesson_id' => $lesson->id,
         'user_id' => $user->id,
@@ -138,11 +138,11 @@ it('does not expose another users booking for cancellation', function () {
     $lesson = createBookableLesson();
     $booking = Booking::factory()->create([
         'lesson_id' => $lesson->id,
-        'user_id' => User::factory()->create()->id,
+        'user_id' => User::factory()->registrar()->create()->id,
         'status' => BookingStatus::Confirmed,
     ]);
 
-    $this->actingAs(User::factory()->create())
+    $this->actingAs(User::factory()->registrar()->create())
         ->delete(route('schedule.bookings.destroy', $lesson))
         ->assertNotFound();
 
@@ -154,7 +154,7 @@ it('allows the assigned faculty member to cancel a student booking', function ()
     $lesson = createBookableLesson(['instructor_id' => $faculty->id]);
     $booking = Booking::factory()->create([
         'lesson_id' => $lesson->id,
-        'user_id' => User::factory()->create()->id,
+        'user_id' => User::factory()->registrar()->create()->id,
         'status' => BookingStatus::Confirmed,
     ]);
 

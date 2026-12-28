@@ -74,7 +74,8 @@ class LessonPolicy
 
     public function book(User $user, Lesson $lesson): bool
     {
-        return $lesson->approval_status === ScheduleApprovalStatus::Approved
+        return ! $user->isFaculty()
+            && $lesson->approval_status === ScheduleApprovalStatus::Approved
             && $lesson->status === LessonStatus::Scheduled
             && $lesson->instructor_id !== $user->id;
     }
